@@ -1,387 +1,204 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EVTX 檔案分析工具</title>
+    <title>IT 工具集 - 首頁</title>
     <style>
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
         }
-        
+
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             min-height: 100vh;
             display: flex;
+            padding: 0;
+        }
+
+        /* 導覽列樣式 */
+        .sidebar {
+            width: 250px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+            padding: 30px 0;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .sidebar-header {
+            padding: 0 20px 30px;
+            border-bottom: 1px solid #eee;
+            margin-bottom: 20px;
+        }
+
+        .sidebar-header h2 {
+            color: #667eea;
+            font-size: 1.5em;
+            margin-bottom: 5px;
+        }
+
+        .sidebar-header p {
+            color: #999;
+            font-size: 0.85em;
+        }
+
+        .nav-menu {
+            list-style: none;
+            padding: 0;
+        }
+
+        .nav-item {
+            margin: 5px 0;
+        }
+
+        .nav-link {
+            display: block;
+            padding: 15px 20px;
+            color: #333;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+        }
+
+        .nav-link:hover {
+            background: #f8f9ff;
+            border-left-color: #667eea;
+            color: #667eea;
+        }
+
+        .nav-link.active {
+            background: linear-gradient(90deg, #f8f9ff 0%, rgba(102, 126, 234, 0.1) 100%);
+            border-left-color: #667eea;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .main-content {
+            flex: 1;
+            margin-left: 250px;
+            display: flex;
             justify-content: center;
             align-items: center;
-            padding: 20px;
+            padding: 40px 20px;
         }
-        
+
         .container {
             background: white;
             border-radius: 20px;
             box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-            padding: 40px;
-            max-width: 600px;
+            padding: 60px;
+            max-width: 800px;
             width: 100%;
         }
-        
-        h1 {
+
+        .welcome-header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+
+        .welcome-header h1 {
             color: #333;
-            text-align: center;
-            margin-bottom: 10px;
-            font-size: 2em;
+            font-size: 3em;
+            margin-bottom: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
         }
-        
-        .subtitle {
-            text-align: center;
+
+        .welcome-header p {
             color: #666;
-            margin-bottom: 30px;
-            font-size: 0.9em;
+            font-size: 1.2em;
         }
-        
-        .upload-area {
-            border: 3px dashed #667eea;
+
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 30px;
+            margin-top: 40px;
+        }
+
+        .tool-card {
+            background: linear-gradient(135deg, #f8f9ff 0%, #ffffff 100%);
+            border: 2px solid #e8ebff;
             border-radius: 15px;
-            padding: 40px;
+            padding: 30px;
             text-align: center;
             transition: all 0.3s ease;
             cursor: pointer;
-            background: #f8f9ff;
+            text-decoration: none;
+            color: inherit;
         }
-        
-        .upload-area:hover {
-            border-color: #764ba2;
-            background: #f0f2ff;
+
+        .tool-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.2);
+            border-color: #667eea;
         }
-        
-        .upload-area.dragover {
-            border-color: #764ba2;
-            background: #e8ebff;
-            transform: scale(1.02);
-        }
-        
-        .upload-icon {
+
+        .tool-icon {
             font-size: 48px;
-            color: #667eea;
             margin-bottom: 20px;
         }
-        
-        .upload-text {
+
+        .tool-title {
             color: #333;
-            font-size: 1.1em;
+            font-size: 1.3em;
+            font-weight: bold;
             margin-bottom: 10px;
         }
-        
-        .upload-hint {
-            color: #999;
-            font-size: 0.9em;
-        }
-        
-        input[type="file"] {
-            display: none;
-        }
-        
-        .file-info {
-            margin-top: 20px;
-            padding: 15px;
-            background: #f0f2ff;
-            border-radius: 10px;
-            display: none;
-        }
-        
-        .file-info.show {
-            display: block;
-        }
-        
-        .file-name {
-            color: #333;
-            font-weight: bold;
-            margin-bottom: 5px;
-        }
-        
-        .file-size {
+
+        .tool-description {
             color: #666;
-            font-size: 0.9em;
-        }
-        
-        .btn {
-            width: 100%;
-            padding: 15px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            border-radius: 10px;
-            font-size: 1.1em;
-            font-weight: bold;
-            cursor: pointer;
-            margin-top: 20px;
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-        
-        .btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
-        }
-        
-        .btn:active {
-            transform: translateY(0);
-        }
-        
-        .btn:disabled {
-            background: #ccc;
-            cursor: not-allowed;
-            transform: none;
-        }
-        
-        .loading {
-            display: none;
-            text-align: center;
-            margin-top: 20px;
-        }
-        
-        .loading.show {
-            display: block;
-        }
-        
-        .spinner {
-            border: 4px solid #f3f3f3;
-            border-top: 4px solid #667eea;
-            border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            animation: spin 1s linear infinite;
-            margin: 0 auto 10px;
-        }
-        
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-        
-        .error {
-            background: #fee;
-            color: #c33;
-            padding: 15px;
-            border-radius: 10px;
-            margin-top: 20px;
-            display: none;
-        }
-        
-        .error.show {
-            display: block;
+            font-size: 0.95em;
+            line-height: 1.6;
         }
     </style>
 </head>
-<body>
-    <div class="container">
-        <h1>📊 EVTX 檔案分析工具</h1>
-        <p class="subtitle">上傳 Windows 事件日誌檔案，分析嚴重與警告事件</p>
-        
-        <div class="upload-area" id="uploadArea">
-            <div class="upload-icon">📁</div>
-            <div class="upload-text">點擊或拖放 EVTX 檔案到此處</div>
-            <div class="upload-hint">支援 .evtx 格式檔案</div>
-            <input type="file" id="fileInput" accept=".evtx">
-        </div>
-        
-        <div class="file-info" id="fileInfo">
-            <div class="file-name" id="fileName"></div>
-            <div class="file-size" id="fileSize"></div>
-        </div>
-        
-        <button class="btn" id="uploadBtn" disabled>開始分析</button>
-        
-        <div class="loading" id="loading">
-            <div class="spinner"></div>
-            <div id="loadingText">正在解析檔案，請稍候...</div>
-        </div>
-        
-        <div class="error" id="error"></div>
-    </div>
-    
-    <script>
-        const uploadArea = document.getElementById('uploadArea');
-        const fileInput = document.getElementById('fileInput');
-        const fileInfo = document.getElementById('fileInfo');
-        const fileName = document.getElementById('fileName');
-        const fileSize = document.getElementById('fileSize');
-        const uploadBtn = document.getElementById('uploadBtn');
-        const loading = document.getElementById('loading');
-        const error = document.getElementById('error');
-        
-        let selectedFile = null;
-        
-        // 點擊上傳區域
-        uploadArea.addEventListener('click', () => {
-            fileInput.click();
-        });
-        
-        // 檔案選擇
-        fileInput.addEventListener('change', (e) => {
-            handleFile(e.target.files[0]);
-        });
-        
-        // 拖放功能
-        uploadArea.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            uploadArea.classList.add('dragover');
-        });
-        
-        uploadArea.addEventListener('dragleave', () => {
-            uploadArea.classList.remove('dragover');
-        });
-        
-        uploadArea.addEventListener('drop', (e) => {
-            e.preventDefault();
-            uploadArea.classList.remove('dragover');
-            const file = e.dataTransfer.files[0];
-            if (file) {
-                fileInput.files = e.dataTransfer.files;
-                handleFile(file);
-            }
-        });
-        
-        function handleFile(file) {
-            if (!file) return;
-            
-            if (!file.name.toLowerCase().endsWith('.evtx')) {
-                showError('請選擇 .evtx 格式的檔案');
-                return;
-            }
-            
-            selectedFile = file;
-            fileName.textContent = file.name;
-            fileSize.textContent = formatFileSize(file.size);
-            fileInfo.classList.add('show');
-            uploadBtn.disabled = false;
-            hideError();
-        }
-        
-        function formatFileSize(bytes) {
-            if (bytes === 0) return '0 Bytes';
-            const k = 1024;
-            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-            const i = Math.floor(Math.log(bytes) / Math.log(k));
-            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
-        }
-        
-        function showError(message) {
-            error.textContent = message;
-            error.classList.add('show');
-        }
-        
-        function hideError() {
-            error.classList.remove('show');
-        }
-        
-        // 上傳按鈕
-        uploadBtn.addEventListener('click', async () => {
-            if (!selectedFile) return;
-            
-            uploadBtn.disabled = true;
-            loading.classList.add('show');
-            hideError();
-            
-            const formData = new FormData();
-            formData.append('file', selectedFile);
-            
-            let progressInterval = null;
-            
-            try {
-                // 上傳檔案
-                const uploadResponse = await fetch('/upload', {
-                    method: 'POST',
-                    body: formData
-                });
-                
-                // 檢查回應是否為 JSON
-                const contentType = uploadResponse.headers.get('content-type');
-                if (!contentType || !contentType.includes('application/json')) {
-                    const text = await uploadResponse.text();
-                    showError(`伺服器回應錯誤 (${uploadResponse.status}): ${text.substring(0, 200)}`);
-                    uploadBtn.disabled = false;
-                    loading.classList.remove('show');
-                    return;
-                }
-                
-                const uploadData = await uploadResponse.json();
-                
-                if (!uploadResponse.ok || !uploadData.success) {
-                    showError(uploadData.error || '上傳失敗，請重試');
-                    uploadBtn.disabled = false;
-                    loading.classList.remove('show');
-                    return;
-                }
-                
-                const fileId = uploadData.file_id;
-                
-                // 輪詢進度
-                progressInterval = setInterval(async () => {
-                    try {
-                        const progressResponse = await fetch(`/progress/${fileId}`);
-                        const progress = await progressResponse.json();
-                        
-                        // 更新進度顯示
-                        const loadingText = document.getElementById('loadingText');
-                        if (progress.total) {
-                            const percentage = Math.round((progress.progress / progress.total) * 100);
-                            loadingText.textContent = `${progress.message} (${percentage}%)`;
-                        } else {
-                            loadingText.textContent = progress.message;
-                        }
-                        
-                        // 檢查是否完成
-                        if (progress.status === 'completed') {
-                            clearInterval(progressInterval);
-                            
-                            // 獲取結果
-                            const resultResponse = await fetch(`/result/${fileId}`);
-                            const result = await resultResponse.json();
-                            
-                            if (resultResponse.ok && result.timeline_data) {
-                                // 儲存資料到 sessionStorage 並跳轉到視覺化頁面
-                                sessionStorage.setItem('timelineData', JSON.stringify(result.timeline_data));
-                                sessionStorage.setItem('stats', JSON.stringify({
-                                    total: result.total_events,
-                                    filtered: result.filtered_events
-                                }));
-                                window.location.href = '/visualize';
-                            } else {
-                                showError(result.error || '獲取結果失敗');
-                                uploadBtn.disabled = false;
-                                loading.classList.remove('show');
-                            }
-                        } else if (progress.status === 'error') {
-                            clearInterval(progressInterval);
-                            showError(progress.error || '解析失敗');
-                            uploadBtn.disabled = false;
-                            loading.classList.remove('show');
-                        }
-                    } catch (err) {
-                        console.error('獲取進度錯誤:', err);
-                    }
-                }, 500); // 每 500ms 輪詢一次
-                
-            } catch (err) {
-                console.error('上傳錯誤:', err);
-                if (progressInterval) {
-                    clearInterval(progressInterval);
-                }
-                if (err.message === 'Failed to fetch') {
-                    showError('無法連接到伺服器。請確認 Flask 應用程式正在運行 (http://localhost:5000)');
-                } else {
-                    showError('發生錯誤：' + err.message);
-                }
-                uploadBtn.disabled = false;
-                loading.classList.remove('show');
-            }
-        });
-    </script>
-</body>
-</html>
 
+<body>
+    <!-- 左側導覽列 -->
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h2>🔧 IT 工具集</h2>
+            <p>IT Tool Collection</p>
+        </div>
+        <ul class="nav-menu">
+            <li class="nav-item">
+                <a href="/" class="nav-link active">🏠 首頁</a>
+            </li>
+            <li class="nav-item">
+                <a href="/evtx.html" class="nav-link">📊 EVTX 分析</a>
+            </li>
+        </ul>
+    </nav>
+
+    <!-- 主要內容區域 -->
+    <div class="main-content">
+        <div class="container">
+            <div class="welcome-header">
+                <h1>歡迎使用 IT 工具集</h1>
+                <p>提供多種實用的 IT 分析工具</p>
+            </div>
+
+            <div class="tools-grid">
+                <a href="/evtx.html" class="tool-card">
+                    <div class="tool-icon">📊</div>
+                    <div class="tool-title">EVTX 分析</div>
+                    <div class="tool-description">
+                        上傳 Windows 事件日誌檔案，分析嚴重與警告事件，並以時序圖展示
+                    </div>
+                </a>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

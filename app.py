@@ -23,8 +23,14 @@ progress_store = {}
 
 @app.route("/")
 def index():
-    """主頁面 - 檔案上傳表單"""
+    """主頁面"""
     return render_template("index.html")
+
+
+@app.route("/evtx.html")
+def evtx_page():
+    """EVTX 分析頁面"""
+    return render_template("evtx.html")
 
 
 @app.route("/upload", methods=["POST"])
