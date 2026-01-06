@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>事件時序圖 - EVTX 分析結果</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 30px;
+            border-radius: 15px;
+            text-align: center;
+            min-width: 150px;
+        }
+        
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 500px;
+            margin-bottom: 30px;
+        }
+        
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+        
+        .legend-color.critical {
+            background: #dc3545;
+        }
+        
+        .legend-color.warning {
+            background: #ffc107;
+        }
+        
+        .back-btn {
+            display: inline-block;
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            margin-top: 20px;
+            transition: transform 0.2s ease;
+        }
+        
+        .back-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .no-data {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+        
+        .no-data-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+        
+        .event-table {
+            margin-top: 30px;
+            overflow-x: auto;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        th {
+            background: #f8f9ff;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        tr:hover {
+            background: #f8f9ff;
+        }
+        
+        .level-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: bold;
+        }
+        
+        .level-badge.critical {
+            background: #fee;
+            color: #c33;
+        }
+        
+        .level-badge.warning {
+            background: #fff8e1;
+            color: #f57c00;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📈 事件時序分析圖</h1>
+            <div class="stats" id="stats"></div>
+        </div>
+        
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color critical"></div>
+                <span>嚴重事件 (Critical)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color warning"></div>
+                <span>警告事件 (Warning)</span>
+            </div>
+        </div>
+        
+        <div class="chart-container">
+            <canvas id="timelineChart"></canvas>
+        </div>
+        
+        <div id="eventTable" class="event-table"></div>
+        
+        <div style="text-align: center;">
+            <a href="/" class="back-btn">← 返回上傳頁面</a>
+        </div>
+    </div>
+    
+    <script>
+        // 從 sessionStorage 取得資料
+        const timelineDataStr = sessionStorage.getItem('timelineData');
+        const statsStr = sessionStorage.getItem('stats');
+        
+        if (!timelineDataStr || !statsStr) {
+            document.querySelector('.container').innerHTML = `
+                <div class="no-data">
+                    <div class="no-data-icon">⚠️</div>
+                    <h2>沒有可顯示的資料</h2>
+                    <p>請返回上傳頁面重新上傳檔案</p>
+                    <a href="/" class="back-btn" style="margin-top: 20px;">返回上傳頁面</a>
+                </div>
+            `;
+        } else {
+            const timelineData = JSON.parse(timelineDataStr);
+            const stats = JSON.parse(statsStr);
+            
+            // 顯示統計資訊
+            document.getElementById('stats').innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-value">${stats.total}</div>
+                    <div class="stat-label">總事件數</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${stats.filtered}</div>
+                    <div class="stat-label">過濾後事件</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${timelineData.critical.length}</div>
+                    <div class="stat-label">嚴重事件</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${timelineData.warning.length}</div>
+                    <div class="stat-label">警告事件</div>
+                </div>
+            `;
+            
+            // 準備圖表資料
+            const criticalData = timelineData.critical.map(event => ({
+                x: event.timestamp,
+                y: 1,
+                event: event
+            }));
+            
+            const warningData = timelineData.warning.map(event => ({
+                x: event.timestamp,
+                y: 2,
+                event: event
+            }));
+            
+            // 建立時序圖
+            const ctx = document.getElementById('timelineChart').getContext('2d');
+            
+            new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: [
+                        {
+                            label: '嚴重事件',
+                            data: criticalData,
+                            backgroundColor: 'rgba(220, 53, 69, 0.7)',
+                            borderColor: 'rgba(220, 53, 69, 1)',
+                            pointRadius: 8,
+                            pointHoverRadius: 10
+                        },
+                        {
+                            label: '警告事件',
+                            data: warningData,
+                            backgroundColor: 'rgba(255, 193, 7, 0.7)',
+                            borderColor: 'rgba(255, 193, 7, 1)',
+                            pointRadius: 8,
+                            pointHoverRadius: 10
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            type: 'time',
+                            time: {
+                                unit: 'minute',
+                                displayFormats: {
+                                    minute: 'MM/dd HH:mm'
+                                }
+                            },
+                            title: {
+                                display: true,
+                                text: '時間'
+                            }
+                        },
+                        y: {
+                            min: 0,
+                            max: 3,
+                            ticks: {
+                                stepSize: 1,
+                                callback: function(value) {
+                                    if (value === 1) return '嚴重';
+                                    if (value === 2) return '警告';
+                                    return '';
+                                }
+                            },
+                            title: {
+                                display: true,
+                                text: '事件級別'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                title: function(context) {
+                                    return context[0].raw.event.timestamp;
+                                },
+                                label: function(context) {
+                                    const event = context.raw.event;
+                                    return [
+                                        `事件 ID: ${event.event_id}`,
+                                        `來源: ${event.source}`,
+                                        `訊息: ${event.message}`
+                                    ];
+                                }
+                            }
+                        }
+                    },
+                    onClick: function(event, elements) {
+                        if (elements.length > 0) {
+                            const element = elements[0];
+                            const datasetIndex = element.datasetIndex;
+                            const index = element.index;
+                            const eventData = datasetIndex === 0 
+                                ? timelineData.critical[index]
+                                : timelineData.warning[index];
+                            
+                            showEventDetails(eventData);
+                        }
+                    }
+                }
+            });
+            
+            // 建立事件表格
+            const allEvents = [
+                ...timelineData.critical.map(e => ({...e, level: 'critical'})),
+                ...timelineData.warning.map(e => ({...e, level: 'warning'}))
+            ].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+            
+            if (allEvents.length > 0) {
+                let tableHTML = '<h2 style="margin-bottom: 20px;">事件詳細列表</h2>';
+                tableHTML += '<table>';
+                tableHTML += '<thead><tr><th>時間</th><th>級別</th><th>事件 ID</th><th>來源</th><th>訊息</th></tr></thead>';
+                tableHTML += '<tbody>';
+                
+                allEvents.forEach(event => {
+                    const levelClass = event.level === 'critical' ? 'critical' : 'warning';
+                    const levelText = event.level === 'critical' ? '嚴重' : '警告';
+                    tableHTML += `
+                        <tr>
+                            <td>${event.timestamp}</td>
+                            <td><span class="level-badge ${levelClass}">${levelText}</span></td>
+                            <td>${event.event_id}</td>
+                            <td>${event.source}</td>
+                            <td>${event.message}</td>
+                        </tr>
+                    `;
+                });
+                
+                tableHTML += '</tbody></table>';
+                document.getElementById('eventTable').innerHTML = tableHTML;
+            }
+            
+            function showEventDetails(event) {
+                alert(`事件詳情:\n\n時間: ${event.timestamp}\n事件 ID: ${event.event_id}\n來源: ${event.source}\n訊息: ${event.message}`);
+            }
+        }
+    </script>
+</body>
+</html>
+
